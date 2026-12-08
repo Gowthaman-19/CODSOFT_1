@@ -14,7 +14,15 @@ class Chatbot:
     def __init__(self):
         self.context = ConversationContext()
 
-    def get_greeting(self):
+    def get_greeting(self, text=None):
+        if text:
+            if re.search(r"\bgood morning\b", text):
+                return "Good morning"
+            if re.search(r"\bgood afternoon\b", text):
+                return "Good afternoon"
+            if re.search(r"\bgood evening\b", text):
+                return "Good evening"
+
         hour = datetime.now().hour
 
         if hour < 12:
@@ -58,24 +66,24 @@ class Chatbot:
 
         result = self.detect_intent(cleaned)
 
-        # Detect user sentiment
-        sentiment = detect_sentiment(cleaned)
-
-        if sentiment == "positive":
-            return "That's wonderful! Keep smiling! 😊"
-
-        elif sentiment == "negative":
-            return "I'm sorry to hear that. Would you like to talk about it?"
-
         # Handle unknown input
         if result == (None, None):
+            sentiment = detect_sentiment(cleaned)
+
+            if sentiment == "positive":
+                return "That's wonderful! Keep smiling! 😊"
+
+            if sentiment == "negative":
+                return "I'm sorry to hear that. Would you like to talk about it?"
+
             self.context.increment_fallback()
 
             if self.context.fallback_count >= 2:
                 self.context.reset_fallback()
                 return random.choice(FALLBACK) + "\n\n" + TOPIC_MENU
 
-            return random.choice(FALLBACK)
+            if self.context.fallback_count == 1:
+                return FALLBACK[0]
 
         rule, match = result
         intent = rule["intent"]
@@ -126,7 +134,7 @@ class Chatbot:
         # Fill context variables
         response = response.format(
             name=self.context.user_name or "friend",
-            greeting=self.get_greeting()
+            greeting=self.get_greeting(cleaned)
         )
 
         return response
